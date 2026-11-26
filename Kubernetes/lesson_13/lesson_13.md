@@ -271,6 +271,7 @@ mongoHost: mongo-srv
 mongoUsername: admin
 mongoPassword: mypassword
 natsHost: nats-srv
+ingressHost: ticketing.test
 ```
 **Step 9:** Update all yaml files of `templates` folder to use .Values object for example see below
 ```

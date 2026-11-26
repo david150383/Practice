@@ -3,3 +3,4 @@ mongoHost: mongo-srv
 mongoUsername: admin
 mongoPassword: mypassword
 natsHost: nats-srv
+ingressHost: ticketing.test
