@@ -1,0 +1,16 @@
+appName: client
+containerConfig:
+  nginx: true
+replicaCount: 1
+image:
+  repository: ticketing-nats-client-app
+  tag: 1.2
+livenessProbePath: /health
+readinessProbePath: /health
+
+service:
+  port: 80
+  targetPort: 80
+
+envFrom: []
+env: []

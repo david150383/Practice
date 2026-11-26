@@ -1,0 +1,34 @@
+appName: tickets
+replicaCount: 1
+image:
+  repository: ticketing-nats-tickets-app
+  tag: 1.2
+livenessProbePath: /api/tickets/health/live
+readinessProbePath: /api/tickets/health/ready
+
+service:
+  targetPort: 3001
+
+autoscaling:
+  hpa: 
+    enabled: true
+  vpa:
+    enabled: false
+pdb:
+  enabled: true
+
+envFrom:
+  - configMapRef:
+      name: nats-configuration
+  - secretRef:
+      name: my-app-secret
+env:
+  - name: NATS_CLIENT_ID
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name
+  - name: MONGO_URI
+    valueFrom:
+      configMapKeyRef:
+        name: app-configuration
+        key: MONGO_URI_TICKETS

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nats-configuration
+data:
+  NATS_URL: "nats://{{ .Values.natsHost }}:4222"
+  NATS_CLUSTER_ID: ticketing

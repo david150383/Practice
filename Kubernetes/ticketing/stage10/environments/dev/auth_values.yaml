@@ -1,0 +1,32 @@
+appName: auth
+containerConfig:
+  nginx: false
+replicaCount: 1
+image:
+  repository: ticketing-nats-auth-app
+  tag: 1.2
+livenessProbePath: /api/users/health/live
+readinessProbePath: /api/users/health/ready
+
+service:
+  enabled: true
+  port: 3000
+  targetPort: 3000
+
+autoscaling:
+  hpa: 
+    enabled: false
+  vpa:
+    enabled: false
+pdb:
+  enabled: false
+
+envFrom:
+  - secretRef:
+      name: my-app-secret
+env:
+  - name: MONGO_URI
+    valueFrom:
+      configMapKeyRef:
+        name: app-configuration
+        key: MONGO_URI_AUTH

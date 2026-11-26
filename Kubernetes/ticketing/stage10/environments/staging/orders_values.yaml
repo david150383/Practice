@@ -1,0 +1,26 @@
+appName: orders
+replicaCount: 1
+image:
+  repository: ticketing-nats-orders-app
+  tag: 1.2
+livenessProbePath: /api/orders/health/live
+readinessProbePath: /api/orders/health/ready
+
+service:
+  targetPort: 3003
+
+envFrom:
+  - configMapRef:
+      name: nats-configuration
+  - secretRef:
+      name: my-app-secret
+env:
+  - name: NATS_CLIENT_ID
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name  
+  - name: MONGO_URI
+    valueFrom:
+      configMapKeyRef:
+        name: app-configuration
+        key: MONGO_URI_ORDERS

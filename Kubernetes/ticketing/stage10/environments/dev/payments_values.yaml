@@ -1,0 +1,28 @@
+appName: payments
+replicaCount: 1
+image:
+  repository: ticketing-nats-payments-app
+  tag: 1.2
+livenessProbePath: /api/payments/health/live
+readinessProbePath: /api/payments/health/ready
+
+service:
+  targetPort: 3002
+
+envFrom:
+  - configMapRef:
+      name: nats-configuration
+  - secretRef:
+      name: my-app-secret
+  - secretRef:
+      name: my-stripe-secret
+env:
+  - name: NATS_CLIENT_ID
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name
+  - name: MONGO_URI
+    valueFrom:
+      configMapKeyRef:
+        name: app-configuration
+        key: MONGO_URI_PAYMENTS
