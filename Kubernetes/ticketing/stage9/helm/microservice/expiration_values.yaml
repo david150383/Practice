@@ -1,0 +1,27 @@
+appName: expiration
+replicaCount: 1
+image:
+  repository: ticketing-nats-expiration-app
+  tag: 1.2
+livenessProbePath: /api/expiration/health/live
+readinessProbePath: /api/expiration/health/ready
+
+service:
+  enabled: false
+  targetPort: 3004
+
+envFrom:
+  - configMapRef:
+      name: nats-configuration
+  - secretRef:
+      name: my-app-secret
+env:
+  - name: NATS_CLIENT_ID
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.name  
+  - name: MONGO_URI
+    valueFrom:
+      configMapKeyRef:
+        name: app-configuration
+        key: MONGO_URI_ORDERS

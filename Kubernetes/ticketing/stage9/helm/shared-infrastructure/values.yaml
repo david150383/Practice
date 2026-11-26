@@ -1,0 +1,5 @@
+reditHost: expiration-redis-srv
+mongoHost: mongo-srv
+mongoUsername: admin
+mongoPassword: mypassword
+natsHost: nats-srv

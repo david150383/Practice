@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.mongoHost }}-sec
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: {{ .Values.mongoHost }}
+    app.kubernetes.io/name: mongodb
+  ports:
+    - name: mongodb
+      protocol: TCP
+      port: 27017
+      targetPort: 27017
