@@ -6,23 +6,26 @@ Now we will use Helm Remaining 3 more features all together.
 2. Release Management : Instead of deploy code using kubectl apply, use helm install, upgrade, rollback.
 3. Same applications accross different environments : deploy application on differnt environment like dev, staging and prod without managing different configurations files.
 
-### First let's see what steps we need to follow for start our existing `stage8` application
+### Templating Engine
+Instead of create multiple yaml files for configuration, create values and use.
+
+#### First let's see what steps we need to follow for start our existing `stage8` application
 Let's reset cluster using docker desktop, so we don't have anything in cluster.
 
 After reset cluster, We need to run below command in same order for setup and start application in local cluster.
 
-#### 1. Install the official Kubernetes NGINX Ingress Controller.
+**Step 1:** Install the official Kubernetes NGINX Ingress Controller.
 ```
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
 ```
 
-#### 2. Create required namespaces
+**Step 2:** Create required namespaces
 ```
 kubectl create namespace tickets-app
 kubectl create namespace monitoring
 ```
 
-#### 3. Install Mongodb Helm Chart so it will be available before services pods start
+**Step 3:** Install Mongodb Helm Chart so it will be available before services pods start
 ```
 helm install mongo-srv \
   oci://registry-1.docker.io/cloudpirates/mongodb \
@@ -30,7 +33,7 @@ helm install mongo-srv \
   --version 0.18.12 \
   -f mongo-values.yaml
 ```
-#### 4. apply configuration files.
+**Step 4:** apply configuration files.
 ```
 cd ticketing/stage8 
 
@@ -41,33 +44,33 @@ kubectl apply -f secrets/
 kubectl apply -f deployments/
 kubectl apply -f autoscaling/
 ```
-#### 5. Make sure all pods running and ready
+**Step 5:** Make sure all pods running and ready
 ```
 kubectl get pod -n tickets-app
 ```
 
-#### 6. Install helm chart for prometheus
+**Step 6:** Install helm chart for prometheus
 ```
 helm install prometheus prometheus-community/kube-prometheus-stack \
   --namespace monitoring \
   --set prometheus-node-exporter.hostRootFsMount.enabled=false
 ```
-#### 7. Verify monitoring pods running.
+**Step 7:** Verify monitoring pods running.
 ```
 kubectl get pods -n monitoring
 ```
 
-#### 8. port forward ingress controller as in our local pc port 80 used by apache
+**Step 8:** port forward ingress controller as in our local pc port 80 used by apache
 ```
 kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8082:80
 ```
 I used port `8082` because 8080 used by prometheus metrics service.
-#### 9. Open website and unit test
+**Step 9:** Open website and unit test
 ```
 http://ticketing.test:8082
 ```
 
-### Let's stop application and clear cluster
+#### Let's stop application and clear cluster
  ```
 kubectl delete -f deployments/
 kubectl delete -f autoscaling/
@@ -82,21 +85,21 @@ kubectl delete namespace tickets-app
 kubectl delete -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
 ```
 
-### Now let's create helm chart for our application
+#### Now let's create helm chart for our application
 There is two option
 1. create a separate helm chart for each microservice
 2. create shared helm chart for all microservices
 
 Or we can create combination of both like shared helm chart for similar and separate for different application.
 
-#### 1. Create an empty state9 folder
+**Step 1:**. Create an empty state9 folder
 ```
 mkdir stage9
 cd stage9
 mkdir helm
 cd helm
 ```
-#### 2. Create helm chart (it will be a shared Chart which we will use for all microservices like orders, tickets etc.)
+**Step 2:**. Create helm chart (it will be a shared Chart which we will use for all microservices like orders, tickets etc.)
 <span style="color:blue">Run `helm create <chartneme>` command in helm empty folder for create a helm chart with name `microservice`</span>
 
 ```
@@ -716,7 +719,7 @@ I used port `8082` because 8080 used by prometheus metrics service.
 http://ticketing.test:8082
 ```
 
-### Let's stop application and clear cluster
+#### Let's stop application and clear cluster
 Now instead of uninstall all one by one we can just delete namespace and everything from that namaspace will remove.
 ```
 kubectl delete namespace dev
@@ -736,8 +739,8 @@ helm uninstall mongo-srv -n dev
 helm uninstall ingress-nginx -n ingress-nginx
 ```
 
-### Let's See how we can restart our application
-
+#### Let's See how we can restart our application
+run below commands in stage9 folder.
 ```
 helm upgrade --install mongo-srv \
   oci://registry-1.docker.io/cloudpirates/mongodb \
@@ -763,3 +766,163 @@ helm upgrade --install client ./helm/microservice -f ./helm/microservice/client_
 In production CI/CD, each microservice have its own CI/CD pipleline. Each service can have different git repo or different folder. In case of single repo with different folder we use path based CI/CD pipeline, so if changed in orders than only orders docker image will build, push and helm command execute on EKS.
 
 So initial shared-infa, mongo, ingress need only once when setup cluster.
+
+### Release Management 
+Instead of deploy code using kubectl apply, use helm install, upgrade, rollback.
+
+You may notice when we run helm install or upgrade command it show a message `Release "shared-infrastructure" does not exist. Installing it now.`
+
+In Helm, a Release is an installed instance of a Helm chart inside a Kubernetes cluster.
+
+#### How to manage releases
+**List all releases:**
+```
+helm list -A
+```
+Above command will show all releases in all nemaspaces.
+**Output**
+```
+NAME                    NAMESPACE       REVISION        UPDATED                                 STATUS          CHART                        APP VERSION
+auth                    dev             1               2026-11-26 08:00:53.514748 +0530 IST    deployed        microservice-0.1.0           1.16.0     
+client                  dev             1               2026-11-26 08:01:50.644662 +0530 IST    deployed        microservice-0.1.0           1.16.0     
+expiration              dev             1               2026-11-26 08:01:31.106243 +0530 IST    deployed        microservice-0.1.0           1.16.0     
+ingress-nginx           ingress-nginx   1               2026-11-26 07:56:52.846237 +0530 IST    deployed        ingress-nginx-4.15.1         1.15.1     
+mongo-srv               dev             1               2026-11-26 07:56:36.923573 +0530 IST    deployed        mongodb-0.18.12              8.3.8      
+orders                  dev             1               2026-11-26 08:01:24.129904 +0530 IST    deployed        microservice-0.1.0           1.16.0     
+payments                dev             1               2026-11-26 08:01:12.345733 +0530 IST    deployed        microservice-0.1.0           1.16.0     
+shared-infrastructure   dev             1               2026-11-26 07:58:46.198489 +0530 IST    deployed        shared-infrastructure-0.1.0  1.16.0     
+tickets                 dev             1               2026-11-26 08:01:04.569496 +0530 IST    deployed        microservice-0.1.0           1.16.0  
+```
+
+If you execute simple `helm list` you may get nothing because right now we have nothing in `default` namespace
+
+**List releases in dev:**
+```
+helm list -n dev
+```
+**Output**
+```
+NAME                    NAMESPACE       REVISION        UPDATED                                 STATUS          CHART                           APP VERSION
+auth                    dev             1               2026-11-26 08:00:53.514748 +0530 IST    deployed        microservice-0.1.0              1.16.0     
+client                  dev             1               2026-11-26 08:01:50.644662 +0530 IST    deployed        microservice-0.1.0              1.16.0     
+expiration              dev             1               2026-11-26 08:01:31.106243 +0530 IST    deployed        microservice-0.1.0              1.16.0     
+mongo-srv               dev             1               2026-11-26 07:56:36.923573 +0530 IST    deployed        mongodb-0.18.12                 8.3.8      
+orders                  dev             1               2026-11-26 08:01:24.129904 +0530 IST    deployed        microservice-0.1.0              1.16.0     
+payments                dev             1               2026-11-26 08:01:12.345733 +0530 IST    deployed        microservice-0.1.0              1.16.0     
+shared-infrastructure   dev             1               2026-11-26 07:58:46.198489 +0530 IST    deployed        shared-infrastructure-0.1.0     1.16.0     
+tickets                 dev             1               2026-11-26 08:01:04.569496 +0530 IST    deployed        microservice-0.1.0              1.16.0   
+```
+
+**Check release details**
+```
+helm status tickets -n dev
+```
+It will show all kubenetes components and their details.
+
+**See resources belonging to a release:**
+```
+helm get manifest tickets -n dev
+```
+Above command will show all yaml files related to tickets like hpa, deployment, service and pdb.
+
+**Check revision history**
+```
+helm history client -n dev
+```
+**Output**
+```
+REVISION        UPDATED                         STATUS          CHART                   APP VERSION     DESCRIPTION     
+1               Thu Nov 26 08:01:50 2026        deployed        microservice-0.1.0      1.16.0          Install complete
+```
+Above you can see Revision is 1, because we did not used upgrade command after initial install. Let's update something in client react app, rebuild image and upgrade
+
+
+
+#### For Now we are doing it manually but in CI/CD it will be automatic.
+**Step 1:** Update `RND-repo/ticketing microservices/ticketing-jwt-nats-k8/client/src/components/NavBar.jsx`
+Just change Heading from `My Ticketing App` to `My Ticketing App 1.3`
+
+**Step 2:** Build image. Run below command in client folder
+``` 
+docker build -f Dockerfile_prod -t ticketing-nats-client-app:1.3 .
+```
+
+**Step 3:** Update image tag in `stage9/microservice/client_values.yaml` file
+Just change tag from `tag: 1.2` to `tag: 1.3`
+
+**Step 4:** Deploy our changes in cluster
+Run below command in stage9 folder.
+```
+helm upgrade --install client ./helm/microservice -f ./helm/microservice/client_values.yaml -n dev
+```
+After few seconds when you open website `http://ticketing.test:8082`, it will show updated heading, So here we deployed code without any delay. its called rolling update deployment 
+Kubernetes gradually replaces old Pods with new Pods, according to the Deployment's rolling update strategy.
+
+**Check revision history**
+```
+helm history client -n dev
+```
+**Output**
+```
+REVISION        UPDATED                         STATUS          CHART                   APP VERSION     DESCRIPTION     
+1               Thu Nov 26 08:01:50 2026        superseded      microservice-0.1.0      1.16.0          Install complete
+2               Thu Nov 26 08:29:49 2026        deployed        microservice-0.1.0      1.16.0          Upgrade complete
+```
+**Check release details**
+```
+helm status client -n dev
+```
+**Output**
+```
+NAME: client
+LAST DEPLOYED: Thu Nov 26 08:29:49 2026
+NAMESPACE: dev
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+......
+```
+Now you can see above **Revision 2 is currently deployed and running**
+
+In case of you found some error in your current deployment, you can run rollback
+**Rollback to the previous revision automatically**
+```
+helm rollback client 0 -n dev
+```
+**Output**
+```
+Rollback was a success! Happy Helming!
+```
+Revision 0 means the previous release revision.
+
+After few seconds when you open website `http://ticketing.test:8082`, it will show previous heading,
+
+**Rollback to a specific revision**
+For example, rollback from revision 6 to revision 2:
+```
+helm rollback tickets 2 -n dev
+```
+
+> [!NOTE]
+> Make sure Docker image must still exist in the container registry when you perform a Helm rollback. This is an important consideration for production deployments. For example you rollback from 6 to 2 but image tag used in revison 2 it deleted.
+
+Also make sure you are using correct namespace, For example you have dev, staging and prod. It will not happen in live, because we will use CI/CD. but if running manually then make sure to select prolect kubernetes cluster, context and namespace.
+
+When we run Helm command in background it run kubectl commands.
+
+## Helm vs kubectl command comparison
+
+| Helm command | Closest kubectl equivalent |
+| --- | --- |
+| `helm install` | `kubectl apply -f` |
+| `helm upgrade` | `kubectl apply -f` |
+| `helm upgrade --install` | `kubectl apply -f` |
+| `helm uninstall` | `kubectl delete -f` |
+| `helm rollback` | No direct equivalent |
+| `helm list` | No direct equivalent |
+| `helm status` | `kubectl get all` (partial) |
+| `helm get manifest` | View applied YAML |
+| `helm history` | No direct equivalent |
+| `helm template` | Generate YAML without deploying |
+
+
